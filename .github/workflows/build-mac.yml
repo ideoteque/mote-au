@@ -1,0 +1,50 @@
+name: Build macOS AU
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release
+      - name: Build
+        run: cmake --build build --config Release --target Mote_AU Mote_VST3 -j 4
+      - name: Sign (ad-hoc) and package
+        run: |
+          set -e
+          AU=$(find build -name "Mote.component" -type d | head -1)
+          VST=$(find build -name "Mote.vst3" -type d | head -1)
+          codesign --force --deep --sign - "$AU"
+          codesign --force --deep --sign - "$VST"
+          lipo -info "$AU/Contents/MacOS/Mote"
+          mkdir -p dist
+          ditto -c -k --keepParent "$AU" dist/Mote-AU-macOS.zip
+          ditto -c -k --keepParent "$VST" dist/Mote-VST3-macOS.zip
+          mkdir -p ~/Library/Audio/Plug-Ins/Components
+          cp -R "$AU" ~/Library/Audio/Plug-Ins/Components/
+      - name: Validate with auval
+        run: |
+          killall -9 AudioComponentRegistrar || true
+          sleep 3
+          auval -a | grep -i mote || true
+          auval -strict -v aufx Mote Lrua | tee dist/auval.txt
+          grep -q "AU VALIDATION SUCCEEDED" dist/auval.txt
+      - name: Publish build to dist branch
+        if: always()
+        run: |
+          git config user.name "mote-ci"; git config user.email "ci@users.noreply.github.com"
+          git checkout --orphan dist-out
+          git rm -rf --cached . >/dev/null
+          git add -f dist/*
+          git commit -m "Build ${GITHUB_SHA::7}"
+          git push -f origin dist-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Mote-macOS
+          path: dist/
