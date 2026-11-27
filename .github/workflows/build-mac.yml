@@ -17,22 +17,22 @@ jobs:
       - name: Sign (ad-hoc) and package
         run: |
           set -e
-          AU=$(find build -name "Mote.component" -type d | head -1)
-          VST=$(find build -name "Mote.vst3" -type d | head -1)
+          AU=$(find build -name "R-ua.component" -type d | head -1)
+          VST=$(find build -name "R-ua.vst3" -type d | head -1)
           codesign --force --deep --sign - "$AU"
           codesign --force --deep --sign - "$VST"
-          lipo -info "$AU/Contents/MacOS/Mote"
+          lipo -info "$AU/Contents/MacOS/R-ua"
           mkdir -p dist
-          ditto -c -k --keepParent "$AU" dist/Mote-AU-macOS.zip
-          ditto -c -k --keepParent "$VST" dist/Mote-VST3-macOS.zip
+          ditto -c -k --keepParent "$AU" dist/R-ua-AU-macOS.zip
+          ditto -c -k --keepParent "$VST" dist/R-ua-VST3-macOS.zip
           mkdir -p ~/Library/Audio/Plug-Ins/Components
           cp -R "$AU" ~/Library/Audio/Plug-Ins/Components/
       - name: Validate with auval
         run: |
           killall -9 AudioComponentRegistrar || true
           sleep 3
-          auval -a | grep -i mote || true
-          auval -strict -v aufx Mote Lrua | tee dist/auval.txt
+          auval -a | grep -i rua || true
+          auval -strict -v aufx Rrua Lrua | tee dist/auval.txt
           grep -q "AU VALIDATION SUCCEEDED" dist/auval.txt
       - name: Publish build to dist branch
         if: always()
@@ -46,5 +46,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Mote-macOS
+          name: R-ua-macOS
           path: dist/

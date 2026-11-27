@@ -71,7 +71,7 @@ MoteEditor::MoteEditor (MoteProcessor& p) : AudioProcessorEditor (&p), proc (p)
     setLookAndFeel (&look);
     auto& vts = proc.apvts;
 
-    title.setText ("Mote", juce::dontSendNotification);
+    title.setText ("R-ua", juce::dontSendNotification);
     title.setFont (juce::FontOptions (26.f, juce::Font::bold));
     addAndMakeVisible (title);
 
